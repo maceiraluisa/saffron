@@ -1,0 +1,113 @@
+.entity-inspector {
+  max-height: 600px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #eee;
+}
+
+.tab {
+  padding: 0.75rem 1rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #666;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  font-family: 'Roboto', sans-serif;
+}
+
+.tab:hover {
+  color: #667eea;
+}
+
+.tab.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+.entity-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.entity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.entity-item {
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+  border-left: 3px solid #667eea;
+}
+
+.entity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.entity-id {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #333;
+  font-family: monospace;
+}
+
+.entity-state {
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.state-flowering {
+  background: #28a745;
+  color: white;
+}
+
+.state-harvest {
+  background: #ffc107;
+  color: #333;
+}
+
+.state-working {
+  background: #17a2b8;
+  color: white;
+}
+
+.state-idle {
+  background: #6c757d;
+  color: white;
+}
+
+.state-drying {
+  background: #fd7e14;
+  color: white;
+}
+
+.entity-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.entity-details div {
+  display: flex;
+  justify-content: space-between;
+}
+
