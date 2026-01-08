@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import SimulationControls from './components/SimulationControls'
 import KPIDashboard from './components/KPIDashboard'
 import Charts from './components/Charts'

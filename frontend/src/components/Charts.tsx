@@ -46,17 +46,16 @@ const Charts: React.FC<ChartsProps> = ({ api }) => {
     return () => clearInterval(interval)
   }, [api])
 
-  const phaseData = productionData
-    ? [
-        { phase: 'Dormant', trays: 0 },
-        { phase: 'Rooting', trays: 0 },
-        { phase: 'Vegetative', trays: 0 },
-        { phase: 'Induction', trays: 0 },
-        { phase: 'Flowering', trays: 0 },
-        { phase: 'Harvest', trays: 0 },
-        { phase: 'Post-Harvest', trays: 0 },
-      ]
-    : []
+  const traysByState: Record<string, number> = productionData?.trays_by_state || {}
+  const phaseData = [
+    { phase: 'Dormant', trays: traysByState.dormant || 0 },
+    { phase: 'Rooting', trays: traysByState.rooting || 0 },
+    { phase: 'Vegetative', trays: traysByState.vegetative || 0 },
+    { phase: 'Induction', trays: traysByState.induction || 0 },
+    { phase: 'Flowering', trays: traysByState.flowering || 0 },
+    { phase: 'Harvest', trays: traysByState.harvest || 0 },
+    { phase: 'Post-Harvest', trays: traysByState.post_harvest || 0 },
+  ]
 
   return (
     <div className="charts-container">
@@ -78,6 +77,22 @@ const Charts: React.FC<ChartsProps> = ({ api }) => {
             />
           </LineChart>
         </ResponsiveContainer>
+      </div>
+
+      <div className="card">
+        <h2>Trays by Phase</h2>
+        {productionData && (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={phaseData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="phase" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="trays" fill="#667eea" name="Trays" />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       <div className="card">

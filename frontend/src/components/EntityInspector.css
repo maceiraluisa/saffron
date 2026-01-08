@@ -78,9 +78,34 @@
   color: white;
 }
 
+.state-dormant {
+  background: #6c757d;
+  color: white;
+}
+
+.state-rooting {
+  background: #20c997;
+  color: white;
+}
+
+.state-vegetative {
+  background: #198754;
+  color: white;
+}
+
+.state-induction {
+  background: #0d6efd;
+  color: white;
+}
+
 .state-harvest {
   background: #ffc107;
   color: #333;
+}
+
+.state-post_harvest {
+  background: #fd7e14;
+  color: white;
 }
 
 .state-working {

@@ -260,12 +260,103 @@ async def get_production_telemetry():
     harvest_events = simulation.event_store.get_events(
         event_type=EventType.FLOWERS_HARVESTED
     )
+
+    # Current tray distribution
+    trays_by_state: Dict[str, int] = {}
+    for tray in simulation.trays.values():
+        key = tray.state.value
+        trays_by_state[key] = trays_by_state.get(key, 0) + 1
     
     return {
         "total_flowers_harvested": simulation.total_flowers_harvested,
         "total_fresh_weight_kg": simulation.total_fresh_weight_kg,
         "total_dry_weight_kg": simulation.total_dry_weight_kg,
         "harvest_events_count": len(harvest_events),
+        "trays_by_state": trays_by_state,
+    }
+
+
+@app.get("/simulation/report")
+async def get_report():
+    """Get a structured summary report for the UI."""
+    if simulation is None:
+        raise HTTPException(status_code=400, detail="Simulation not initialized")
+
+    from simulation.events import EventType
+
+    kpis = simulation.get_kpis()
+
+    days_elapsed = simulation.clock.get_days_elapsed()
+    years_elapsed = simulation.clock.get_years_elapsed()
+    if days_elapsed == 0:
+        days_elapsed = 1.0
+
+    # Energy totals
+    total_kwh = float(sum(simulation.daily_energy_kwh.values()))
+    kwh_per_day = total_kwh / days_elapsed if days_elapsed > 0 else 0.0
+    kwh_per_year = kwh_per_day * 365.25
+    kwh_per_kg = total_kwh / simulation.total_dry_weight_kg if simulation.total_dry_weight_kg > 0 else 0.0
+    energy_price = simulation.scenario.get("energy_price_per_kwh", 0.10)
+    energy_cost_per_kg = kwh_per_kg * energy_price
+    total_energy_cost = total_kwh * energy_price
+
+    # Tray distribution
+    trays_by_state: Dict[str, int] = {}
+    for tray in simulation.trays.values():
+        key = tray.state.value
+        trays_by_state[key] = trays_by_state.get(key, 0) + 1
+
+    drying_batches_completed = sum(
+        1 for b in simulation.drying_batches.values() if b.get("status") == "completed"
+    )
+
+    return {
+        "simulation_time": {
+            "current_time": simulation.clock.current_time.isoformat(),
+            "days_elapsed": simulation.clock.get_days_elapsed(),
+            "years_elapsed": years_elapsed,
+            "step_count": simulation.clock.step_count,
+        },
+        "production": {
+            "total_dry_weight_kg": simulation.total_dry_weight_kg,
+            "total_fresh_weight_kg": simulation.total_fresh_weight_kg,
+            "total_flowers_harvested": simulation.total_flowers_harvested,
+            "kg_per_day": kpis.get("kg_per_day", 0.0),
+            "kg_per_year": kpis.get("kg_per_year", 0.0),
+            "flowers_per_day": kpis.get("flowers_per_day", 0.0),
+            "harvest_events_count": len(simulation.event_store.get_events(event_type=EventType.FLOWERS_HARVESTED)),
+        },
+        "energy": {
+            "total_kwh": total_kwh,
+            "kwh_per_day": kwh_per_day,
+            "kwh_per_year": kwh_per_year,
+            "kwh_per_kg": kwh_per_kg,
+            "energy_cost_per_kg": energy_cost_per_kg,
+            "total_energy_cost": total_energy_cost,
+            "by_phase": {phase.value: float(kwh) for phase, kwh in simulation.energy_by_phase.items()},
+        },
+        "operations": {
+            "total_trays": len(simulation.trays),
+            "trays_flowering": kpis.get("trays_flowering", 0),
+            "total_robots": len(simulation.robots),
+            "robots_required": kpis.get("robots_required", 0),
+            "robot_utilization": kpis.get("robot_utilization", 0.0),
+            "drying_batches_completed": drying_batches_completed,
+            "trays_by_state": trays_by_state,
+            "bottlenecks": kpis.get("bottlenecks", []),
+        },
+        "economics": {
+            "capex_year_0": kpis.get("capex_year_0", 0.0),
+            "capex_year_2_plus": kpis.get("capex_year_2_plus", 0.0),
+            "corm_revenue": kpis.get("corm_revenue", 0.0),
+            "total_energy_cost": kpis.get("total_energy_cost", total_energy_cost),
+            "total_cost_per_kg": kpis.get("total_cost_per_kg", 0.0),
+            "corm_inventory": {
+                "total_corms": simulation.corm_inventory.total_corms,
+                "by_state": simulation.corm_inventory.by_state,
+            },
+        },
+        "scenario": simulation.scenario,
     }
 
 
