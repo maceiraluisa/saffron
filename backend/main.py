@@ -1,5 +1,6 @@
 """FastAPI main application."""
 
+from collections import Counter
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -158,6 +159,79 @@ async def get_kpis():
         raise HTTPException(status_code=400, detail="Simulation not initialized")
     
     return simulation.get_kpis()
+
+
+@app.get("/simulation/report")
+async def get_report():
+    """Get a detailed simulation report (used by the frontend report panel)."""
+    if simulation is None:
+        raise HTTPException(status_code=400, detail="Simulation not initialized")
+
+    kpis = simulation.get_kpis()
+
+    # Harvest events count (matches /simulation/telemetry/production)
+    from simulation.events import EventType
+
+    harvest_events = simulation.event_store.get_events(event_type=EventType.FLOWERS_HARVESTED)
+
+    trays_by_state = Counter(t.state.value for t in simulation.trays.values())
+    drying_batches_completed = sum(
+        1 for batch in simulation.drying_batches.values() if batch.get("status") == "completed"
+    )
+
+    total_kwh = sum(simulation.daily_energy_kwh.values())
+    energy_price = simulation.scenario.get("energy_price_per_kwh", 0.10)
+
+    return {
+        "simulation_time": {
+            "current_time": simulation.clock.current_time.isoformat(),
+            "days_elapsed": simulation.clock.get_days_elapsed(),
+            "years_elapsed": simulation.clock.get_years_elapsed(),
+            "step_count": simulation.clock.step_count,
+        },
+        "production": {
+            "total_flowers_harvested": simulation.total_flowers_harvested,
+            "total_fresh_weight_kg": simulation.total_fresh_weight_kg,
+            "total_dry_weight_kg": simulation.total_dry_weight_kg,
+            "kg_per_day": kpis.get("kg_per_day", 0.0),
+            "kg_per_year": kpis.get("kg_per_year", 0.0),
+            "flowers_per_day": kpis.get("flowers_per_day", 0.0),
+            "harvest_events_count": len(harvest_events),
+        },
+        "energy": {
+            "total_kwh": total_kwh,
+            "kwh_per_day": kpis.get("kwh_per_day", 0.0),
+            "kwh_per_year": kpis.get("kwh_per_year", 0.0),
+            "kwh_per_kg": kpis.get("kwh_per_kg", 0.0),
+            "energy_cost_per_kg": kpis.get("energy_cost_per_kg", 0.0),
+            "total_energy_cost": total_kwh * energy_price,
+            "by_phase": {
+                phase.value: kwh for phase, kwh in simulation.energy_by_phase.items()
+            },
+        },
+        "operations": {
+            "total_trays": len(simulation.trays),
+            "trays_flowering": kpis.get("trays_flowering", 0),
+            "total_robots": len(simulation.robots),
+            "robots_required": kpis.get("robots_required", 0),
+            "robot_utilization": kpis.get("robot_utilization", 0.0),
+            "drying_batches_completed": drying_batches_completed,
+            "trays_by_state": dict(trays_by_state),
+            "bottlenecks": kpis.get("bottlenecks", []),
+        },
+        "economics": {
+            "capex_year_0": kpis.get("capex_year_0", 0.0),
+            "capex_year_2_plus": kpis.get("capex_year_2_plus", 0.0),
+            "corm_revenue": kpis.get("corm_revenue", 0.0),
+            "total_energy_cost": kpis.get("total_energy_cost", 0.0),
+            "total_cost_per_kg": kpis.get("total_cost_per_kg", 0.0),
+            "corm_inventory": {
+                "total_corms": simulation.corm_inventory.total_corms,
+                "by_state": simulation.corm_inventory.by_state,
+            },
+        },
+        "scenario": simulation.scenario,
+    }
 
 
 @app.get("/simulation/entities/trays")

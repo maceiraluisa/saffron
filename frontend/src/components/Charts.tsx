@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import {
   LineChart,
   Line,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -18,7 +16,7 @@ interface ChartsProps {
   api: SimulationAPI
 }
 
-const Charts: React.FC<ChartsProps> = ({ api }) => {
+const Charts = ({ api }: ChartsProps) => {
   const [energyData, setEnergyData] = useState<any[]>([])
   const [productionData, setProductionData] = useState<any>(null)
 
@@ -45,18 +43,6 @@ const Charts: React.FC<ChartsProps> = ({ api }) => {
     const interval = setInterval(fetchData, 5000) // Update every 5 seconds
     return () => clearInterval(interval)
   }, [api])
-
-  const phaseData = productionData
-    ? [
-        { phase: 'Dormant', trays: 0 },
-        { phase: 'Rooting', trays: 0 },
-        { phase: 'Vegetative', trays: 0 },
-        { phase: 'Induction', trays: 0 },
-        { phase: 'Flowering', trays: 0 },
-        { phase: 'Harvest', trays: 0 },
-        { phase: 'Post-Harvest', trays: 0 },
-      ]
-    : []
 
   return (
     <div className="charts-container">
